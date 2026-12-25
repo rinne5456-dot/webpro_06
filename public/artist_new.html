@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>アーティスト新規登録</title>
+</head>
+<body>
+    <h2>アーティスト新規登録</h2>
+
+    <form action="/artists" method="POST">
+
+        <label for="name">アーティスト名：</label>
+        <input type="text" name="name" id="name" required><br>
+
+        <label for="formed_on">結成年：</label>
+        <input type="text" name="formed_on" id="formed_on" required><br>
+
+        <label for="songs">ヒット曲：</label>
+        <input type="text" name="songs" id="songs" required><br>
+
+        <p>複数の曲を入力する場合は半角カンマ（,）で区切ってください。</p>
+
+        <input type="submit" value="登録">
+    </form>
+
+    <a href="/artists">アーティスト一覧に戻る</a>
+</body>
+</html>

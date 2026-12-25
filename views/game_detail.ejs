@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>レジェンド詳細</title>
+
+  <style>
+    body {
+      background-color: #111;
+      color: white;
+      font-family: sans-serif;
+      margin: 0;
+      padding: 30px;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 45px;
+    }
+
+    #background {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0.5;
+      z-index: -1;
+    }
+
+    .detail {
+      font-size: 20px;
+      line-height: 2;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 5px;
+      color: black;
+      font-size: 16px;
+      font-weight: bold;
+      text-decoration: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <img id="background" alt="" hidden>
+
+  <h1 id="name">レジェンド詳細</h1>
+
+  <p id="error"></p>
+
+  <div class="detail" id="detail" hidden>
+
+    <p>ID：<span id="legendId"></span></p>
+
+    <p>本名：<span id="real_name"></span></p>
+
+    <p>クラス：<span id="role"></span></p>
+
+    <p>パッシブアビリティ：
+      <span id="passive"></span>
+    </p>
+
+    <p>戦術アビリティ：
+      <span id="tactical"></span>
+    </p>
+
+    <p>アルティメットアビリティ：
+      <span id="ultimate"></span>
+    </p>
+
+    <a id="edit" class="btn">編集</a>
+
+    <button id="delete" class="btn">削除</button>
+
+  </div>
+
+  <br>
+
+  <a href="/game" class="btn"
+     style="background-color:white;">
+    一覧に戻る
+  </a>
+
+  <script>
+    "use strict";
+
+    const id = "<%= id %>";
+
+    // REST APIからデータを取得
+    async function getGame() {
+
+      try {
+        const response = await fetch("/api/game/" + id);
+
+        if (!response.ok) {
+          throw new Error("データが見つかりません");
+        }
+
+        const data = await response.json();
+
+        // キャラクター情報の表示
+        document.title = data.name + "の詳細";
+
+        document.getElementById("name").textContent
+          = data.name;
+
+        document.getElementById("legendId").textContent
+          = data.id;
+
+        document.getElementById("real_name").textContent
+          = data.real_name || "不明";
+
+        document.getElementById("role").textContent
+          = data.role;
+
+        document.getElementById("passive").textContent
+          = data.passive;
+
+        document.getElementById("tactical").textContent
+          = data.tactical;
+
+        document.getElementById("ultimate").textContent
+          = data.ultimate;
+
+        // 背景画像の設定
+        if (data.image) {
+          const image = document.getElementById("background");
+
+          image.src = data.image;
+          image.hidden = false;
+
+          image.onerror = function() {
+            image.hidden = true;
+            document.getElementById("error").textContent
+              = "画像が見つかりません";
+          };
+        }
+
+        // キャラクターごとの色の設定
+        const color = data.color || "#ffffff";
+
+        document.getElementById("name").style.color
+          = color;
+
+        document.querySelectorAll(".btn").forEach(btn => {
+          btn.style.backgroundColor = color;
+        });
+
+        // 編集画面へのリンク
+        document.getElementById("edit").href
+          = "/game/edit/" + data.id;
+
+        document.getElementById("detail").hidden = false;
+
+      } catch (error) {
+        document.getElementById("error").textContent
+          = error.message;
+      }
+    }
+
+    // 削除処理
+    document.getElementById("delete").onclick =
+      async function() {
+
+        if (!confirm("本当に削除しますか？")) {
+          return;
+        }
+
+        try {
+          const response = await fetch("/api/game/" + id, {
+            method: "DELETE"
+          });
+
+          if (response.ok) {
+            location.href = "/game";
+          } else {
+            alert("削除に失敗しました");
+          }
+
+        } catch (error) {
+          alert("通信に失敗しました");
+        }
+      };
+
+    getGame();
+
+  </script>
+
+</body>
+</html>

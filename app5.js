@@ -1,3 +1,4 @@
+"use strict";
 const express = require("express");
 const app = express();
 
@@ -162,3 +163,686 @@ app.post("/keiyo2/update/:number", (req, res) => {
 });
 
 app.listen(8080, () => console.log("Example app listening on port 8080!"));
+
+
+//report 1
+
+app.get("/artist", (req, res) => {
+  let id = req.query.id;
+  let code = req.query.code;
+  let name = req.query.name;
+  let newdata = { id: id, code: code, name: name };
+  artist.push( newdata );
+  res.redirect('/public/artist.html');
+  res.render('db1', { data: artist});
+});
+let artist = [
+  { id:1, name:"Mrs. GREEN APPLE", formed_on:"2013",
+    image:"/public/images/mrs.jpg",
+    color:"#ADFF2F",
+    songs:["青と夏", "ライラック", "インフェルノ"] },
+
+  { id:2, name:"クリープハイプ", formed_on:"2001",
+    image:"/public/images/creep.jpg",
+    color:"#FF69B4",
+    songs:["栞", "愛の標識", "社会の窓"] },
+
+  { id:3, name:"Official髭男dism", formed_on:"2012",
+    image:"/public/images/higedan.jpg",
+    color:"#FF3333",
+    songs:["Pretender", "Subtitle", "宿命"] },
+
+  { id:4, name:"King Gnu", formed_on:"2017",
+    image:"/public/images/kinggnu.jpg",
+    color:"#FFFFFF",
+    songs:["白日", "一途", "逆夢"] },
+
+  { id:5, name:"back number", formed_on:"2004",
+    image:"/public/images/backnumber.jpg",
+    color:"#3385FF",
+    songs:["クリスマスソング", "高嶺の花子さん", "水平線"] },
+
+  { id:6, name:"Saucy Dog", formed_on:"2013",
+    image:"/public/images/saucy.jpg",
+    color:"#FFFF00",
+    songs:["シンデレラボーイ", "いつか", "結"] },
+
+  { id:7, name:"マカロニえんぴつ", formed_on:"2012",
+    image:"/public/images/macaroni.jpg",
+    color:"#A855F7",
+    songs:["なんでもないよ、", "恋人ごっこ", "ブルーベリー・ナイツ"] },
+];
+// 一覧表示画面
+app.get("/artists", (req, res) => {
+  res.render("artist");
+});
+
+// 新規登録画面
+app.get("/artists/create", (req, res) => {
+  res.redirect("/public/artist_new.html");
+});
+
+// 詳細表示画面
+app.get("/artists/:id", (req, res) => {
+  res.render("artist_detail", { id: req.params.id });
+});
+
+// 編集画面
+app.get("/artists/edit/:id", (req, res) => {
+  res.render("artist_edit", { id: req.params.id });
+});
+
+// REST API
+app.use("/api/artists", express.json());
+
+// Read（一覧取得）
+app.get("/api/artists", (req, res) => {
+  res.json(artist);
+});
+
+// Read（詳細取得）
+app.get("/api/artists/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  const detail = artist.find(a => a.id === id);
+
+  if (!detail) {
+    return res.status(404).json({
+      error: "アーティストが見つかりません"
+    });
+  }
+
+  res.json(detail);
+});
+
+// 入力データを確認する処理
+function validateArtist(req, res, next) {
+  const body = req.body || {};
+
+  if (
+    typeof body.name !== "string" ||
+    !body.name.trim() ||
+    !/^[0-9]{4}$/.test(String(body.formed_on))
+  ) {
+    return res.status(400).json({
+      error: "アーティスト名と4桁の結成年を入力してください"
+    });
+  }
+
+  const songs = Array.isArray(body.songs)
+    ? body.songs
+    : String(body.songs || "").split(",");
+
+  res.locals.artistData = {
+    name: body.name.trim(),
+    formed_on: String(body.formed_on),
+    songs: songs.map(song => String(song).trim()).filter(Boolean)
+  };
+
+  if (body.image !== undefined) {
+    const image = String(body.image);
+
+    if (
+      image &&
+      !/^\/public\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(image)
+    ) {
+      return res.status(400).json({
+        error: "画像パスが正しくありません"
+      });
+    }
+
+    res.locals.artistData.image = image;
+  }
+
+  if (body.color !== undefined) {
+    if (!/^#[0-9a-f]{6}$/i.test(body.color)) {
+      return res.status(400).json({
+        error: "テーマカラーが正しくありません"
+      });
+    }
+
+    res.locals.artistData.color = body.color;
+  }
+
+  next();
+}
+
+// Create（新規登録処理）
+app.post("/api/artists", validateArtist, (req, res) => {
+  const newdata = {
+    id: nextArtistId++,
+    image: "",
+    color: "#FFFFFF",
+    ...res.locals.artistData
+  };
+
+  artist.push(newdata);
+
+  console.log(artist);
+
+  res.status(201).json(newdata);
+});
+
+// Update（更新処理）
+app.put("/api/artists/:id", validateArtist, (req, res) => {
+  const id = Number(req.params.id);
+
+  const index = artist.findIndex(a => a.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({
+      error: "アーティストが見つかりません"
+    });
+  }
+
+  artist[index] = {
+    ...artist[index],
+    ...res.locals.artistData
+  };
+
+  console.log(artist);
+
+  res.json(artist[index]);
+});
+
+// Delete（削除処理）
+app.delete("/api/artists/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  const index = artist.findIndex(a => a.id === id);
+
+  if (index === -1) {
+    return res.status(404).json({
+      error: "アーティストが見つかりません"
+    });
+  }
+
+  artist.splice(index, 1);
+
+  console.log(artist);
+
+  res.status(204).end();
+});
+
+//report2
+
+
+app.get("/game", (req, res) => {
+  let id = req.query.id;
+  let code = req.query.code;
+  let name = req.query.name;
+  let newdata = { id: id, code: code, name: name };
+  game.push( newdata );
+　res.render('game', {data: game});
+});
+
+// APEXレジェンド管理
+
+// APEXレジェンド管理
+
+let game = [
+  {
+    id: 1,
+    name: "レイス",
+    real_name: "レネイ・ホープ・ブラジー",
+    role: "スカーミッシャー",
+    passive: "虚空からの声",
+    tactical: "虚空へ",
+    ultimate: "ディメンションリフト",
+    image: "/public/images/wraith.jpg",
+    color: "#A855F7"
+  },
+  {
+    id: 2,
+    name: "アクセル",
+    real_name: "イサ・ウェグナー",
+    role: "スカーミッシャー",
+    passive: "ドリフト",
+    tactical: "ニトロゲート",
+    ultimate: "キックスタート",
+    image: "/public/images/axle.jpg",
+    color: "#FF9955"
+  },
+  {
+    id: 3,
+    name: "アッシュ",
+    real_name: "アシュレイ・リード",
+    role: "スカーミッシャー",
+    passive: "捕食者の追跡／ダッシュ",
+    tactical: "アークスネア",
+    ultimate: "フェーズティア",
+    image: "/public/images/ash.jpg",
+    color: "#A0B9FF"
+  },
+  {
+    id: 4,
+    name: "ヴァルキリー",
+    real_name: "今原カイリ",
+    role: "リコン",
+    passive: "VTOLジェット",
+    tactical: "ミサイルスワーム",
+    ultimate: "スカイハイダイブ",
+    image: "/public/images/valkyrie.jpg",
+    color: "#FFAB62"
+  },
+  {
+    id: 5,
+    name: "ヴァンテージ",
+    real_name: "シオマラ・コントレラス",
+    role: "リコン",
+    passive: "スポッターレンズ",
+    tactical: "エコーロケーション",
+    ultimate: "スナイパーマーク",
+    image: "/public/images/vantage.jpg",
+    color: "#91E1FF"
+  },
+  {
+    id: 6,
+    name: "オクタン",
+    real_name: "オクタビオ・シルバ",
+    role: "スカーミッシャー",
+    passive: "高速修復",
+    tactical: "興奮剤",
+    ultimate: "ジャンプパッド",
+    image: "/public/images/octane.jpg",
+    color: "#B6FC38"
+  },
+  {
+    id: 7,
+    name: "オルター",
+    real_name: "インリン・ルイ",
+    role: "スカーミッシャー",
+    passive: "リフトの贈り物",
+    tactical: "ヴォイドパッセージ",
+    ultimate: "ヴォイドネクサス",
+    image: "/public/images/alter.jpg",
+    color: "#CA95FA"
+  },
+  {
+    id: 8,
+    name: "カタリスト",
+    real_name: "トレッサ・クリスタル・スミス",
+    role: "コントローラー",
+    passive: "レインフォース",
+    tactical: "スパイクストリップ",
+    ultimate: "フェロバリケード",
+    image: "/public/images/catalyst.jpg",
+    color: "#A4AAFF"
+  },
+  {
+    id: 9,
+    name: "クリプト",
+    real_name: "パク・テジュン",
+    role: "リコン",
+    passive: "ニューロリンク",
+    tactical: "スパイドローン",
+    ultimate: "ドローンEMP",
+    image: "/public/images/crypto.jpg",
+    color: "#79F5A6"
+  },
+  {
+    id: 10,
+    name: "コースティック",
+    real_name: "アレクサンダー・ノックス",
+    role: "コントローラー",
+    passive: "Noxビジョン／フィールドリサーチ",
+    tactical: "Noxガストラップ",
+    ultimate: "Noxガスグレネード",
+    image: "/public/images/caustic.jpg",
+    color: "#C1D955"
+  },
+  {
+    id: 11,
+    name: "コンジット",
+    real_name: "ロウェナ・ヴァレンティーナ・コーフィー・ディビーナ",
+    role: "サポート",
+    passive: "セイバースピード",
+    tactical: "レイディアントトランスファー",
+    ultimate: "エネルギーバリケード",
+    image: "/public/images/conduit.jpg",
+    color: "#FFDC59"
+  },
+  {
+    id: 12,
+    name: "シア",
+    real_name: "オビ・エドラシム",
+    role: "リコン",
+    passive: "ハートシーカー",
+    tactical: "フォーカス・オブ・アテンション",
+    ultimate: "ショーケース",
+    image: "/public/images/seer.jpg",
+    color: "#60DEFA"
+  },
+  {
+    id: 13,
+    name: "ジブラルタル",
+    real_name: "マコア・ジブラルタル",
+    role: "サポート",
+    passive: "ガンシールド／モメンタムブースト",
+    tactical: "プロテクトドーム",
+    ultimate: "防衛爆撃",
+    image: "/public/images/gibraltar.jpg",
+    color: "#FF966B"
+  },
+  {
+    id: 14,
+    name: "スパロー",
+    real_name: "エネア・ダヴィデ・グアリーノ",
+    role: "リコン",
+    passive: "ダブルジャンプ",
+    tactical: "トラッカーダーツ",
+    ultimate: "スティンガーボルト",
+    image: "/public/images/sparrow.jpg",
+    color: "#FF8260"
+  },
+  {
+    id: 15,
+    name: "ニューキャッスル",
+    real_name: "ジャクソン・ウィリアムズ",
+    role: "サポート",
+    passive: "傷兵警護",
+    tactical: "モバイルプロテクター",
+    ultimate: "キャッスルウォール",
+    image: "/public/images/newcastle.jpg",
+    color: "#7AB5FF"
+  },
+  {
+    id: 16,
+    name: "パスファインダー",
+    real_name: "パスファインダー",
+    role: "スカーミッシャー",
+    passive: "内部情報",
+    tactical: "グラップリングフック",
+    ultimate: "ジップラインガン",
+    image: "/public/images/pathfinder.jpg",
+    color: "#50D6FF"
+  },
+  {
+    id: 17,
+    name: "バリスティック",
+    real_name: "オーガスト・モンゴメリー・ブリンクマン",
+    role: "アサルト",
+    passive: "ガンスリング",
+    tactical: "ウィスラー",
+    ultimate: "テンペスト",
+    image: "/public/images/ballistic.jpg",
+    color: "#F0C888"
+  },
+  {
+    id: 18,
+    name: "バンガロール",
+    real_name: "アニータ・ウィリアムズ",
+    role: "アサルト",
+    passive: "駆け足",
+    tactical: "スモークランチャー",
+    ultimate: "ローリングサンダー",
+    image: "/public/images/bangalore.jpg",
+    color: "#FF9966"
+  },
+  {
+    id: 19,
+    name: "ヒューズ",
+    real_name: "ウォルター・フィッツロイ・ジュニア",
+    role: "アサルト",
+    passive: "グレネーダー",
+    tactical: "ナックルクラスター",
+    ultimate: "マザーロード",
+    image: "/public/images/fuse.jpg",
+    color: "#FFB142"
+  },
+  {
+    id: 20,
+    name: "ブラッドハウンド",
+    real_name: "不明",
+    role: "リコン",
+    passive: "トラッカー",
+    tactical: "全能の目",
+    ultimate: "主神のクローク",
+    image: "/public/images/bloodhound.jpg",
+    color: "#FF5D5D"
+  },
+  {
+    id: 21,
+    name: "ホライゾン",
+    real_name: "マリー・ソマーズ",
+    role: "スカーミッシャー",
+    passive: "スペースウォーク",
+    tactical: "グラビティリフト",
+    ultimate: "ブラックホール",
+    image: "/public/images/horizon.jpg",
+    color: "#8BD5FF"
+  },
+  {
+    id: 22,
+    name: "マッドマギー",
+    real_name: "マーガレット・コーヒレ",
+    role: "アサルト",
+    passive: "ウォーロードの怒り",
+    tactical: "ライオットドリル",
+    ultimate: "モンケン",
+    image: "/public/images/madmaggie.jpg",
+    color: "#FF7955"
+  },
+  {
+    id: 23,
+    name: "ミラージュ",
+    real_name: "エリオット・ウィット",
+    role: "サポート",
+    passive: "神出鬼没",
+    tactical: "サイクアウト",
+    ultimate: "パーティーライフ",
+    image: "/public/images/mirage.jpg",
+    color: "#FFD056"
+  },
+  {
+    id: 24,
+    name: "ライフライン",
+    real_name: "アジェイ・チェ",
+    role: "サポート",
+    passive: "戦う衛生兵／コンバットグライド",
+    tactical: "D.O.C.ヒールドローン",
+    ultimate: "D.O.C.ヘイローシールド",
+    image: "/public/images/lifeline.jpg",
+    color: "#67F1DB"
+  },
+  {
+    id: 25,
+    name: "ランパート",
+    real_name: "ラムヤ・パリーク",
+    role: "コントローラー",
+    passive: "戦闘改造職人",
+    tactical: "増幅バリケード",
+    ultimate: "ミニガン「シーラ」",
+    image: "/public/images/rampart.jpg",
+    color: "#FF80B0"
+  },
+  {
+    id: 26,
+    name: "レヴナント",
+    real_name: "カレブ・クロス",
+    role: "アサルト",
+    passive: "アサシンの本能",
+    tactical: "シャドウパウンス",
+    ultimate: "フォージシャドウ",
+    image: "/public/images/revenant.jpg",
+    color: "#FF5252"
+  },
+  {
+    id: 27,
+    name: "ローバ",
+    real_name: "ローバ・アンドラーデ",
+    role: "サポート",
+    passive: "アイフォークオリティ",
+    tactical: "盗賊の相棒",
+    ultimate: "ブラックマーケットブティック",
+    image: "/public/images/loba.jpg",
+    color: "#FF91AB"
+  },
+  {
+    id: 28,
+    name: "ワットソン",
+    real_name: "ナタリー・パケット",
+    role: "コントローラー",
+    passive: "天才のひらめき",
+    tactical: "周辺セキュリティ",
+    ultimate: "インターセプターパイロン",
+    image: "/public/images/wattson.jpg",
+    color: "#79CFFF"
+  }
+];
+
+
+// 一覧表示画面
+app.get("/game", (req, res) => {
+  res.render("game");
+});
+
+// 新規登録画面
+app.get("/game/create", (req, res) => {
+  res.redirect("/public/game_new.html");
+});
+
+// 詳細表示画面
+app.get("/game/:id", (req, res) => {
+  res.render("game_detail", { id: req.params.id });
+});
+
+// 編集画面
+app.get("/game/edit/:id", (req, res) => {
+  res.render("game_edit", { id: req.params.id });
+});
+
+// REST API
+app.use("/api/game", express.json());
+
+// Read（一覧取得）
+app.get("/api/game", (req, res) => {
+  res.json(game);
+});
+
+// IDからキャラクターを探す処理
+function findLegend(req, res, next) {
+  const index = game.findIndex(
+    item => String(item.id) === req.params.id
+  );
+
+  if (index === -1) {
+    return res.status(404).json({
+      error: "レジェンドが見つかりません"
+    });
+  }
+
+  res.locals.index = index;
+  next();
+}
+
+// 入力内容の確認
+function validateLegend(req, res, next) {
+  const item = {};
+
+  for (const key of [
+    "name",
+    "real_name",
+    "role",
+    "passive",
+    "tactical",
+    "ultimate",
+    "image",
+    "color"
+  ]) {
+    const value = req.body && req.body[key];
+
+    item[key] = typeof value === "string"
+      ? value.trim()
+      : "";
+  }
+
+  if (
+    !item.name ||
+    !item.role ||
+    !item.passive ||
+    !item.tactical ||
+    !item.ultimate
+  ) {
+    return res.status(400).json({
+      error: "必要な項目を入力してください"
+    });
+  }
+
+  item.color ||= "#ffffff";
+
+  if (!/^#[0-9a-f]{6}$/i.test(item.color)) {
+    return res.status(400).json({
+      error: "テーマカラーが正しくありません"
+    });
+  }
+
+  if (
+    item.image &&
+    !/^\/public\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(item.image)
+  ) {
+    return res.status(400).json({
+      error: "画像パスを確認してください"
+    });
+  }
+
+  res.locals.item = item;
+  next();
+}
+
+// Read（詳細取得）
+app.get("/api/game/:id", findLegend, (req, res) => {
+  const detail = game[res.locals.index];
+
+  res.json(detail);
+});
+
+// Create（新規登録）
+app.post("/api/game", validateLegend, (req, res) => {
+  const item = {
+    id: nextGameId++,
+    ...res.locals.item
+  };
+
+  game.push(item);
+
+  console.log(game);
+
+  res.status(201).json(item);
+});
+
+// Update（更新処理）
+app.put("/api/game/:id", findLegend, validateLegend, (req, res) => {
+  const index = res.locals.index;
+
+  game[index] = {
+    id: game[index].id,
+    ...res.locals.item
+  };
+
+  console.log(game);
+
+  res.json(game[index]);
+});
+
+// Delete（削除処理）
+app.delete("/api/game/:id", findLegend, (req, res) => {
+  const index = res.locals.index;
+
+  game.splice(index, 1);
+
+  console.log(game);
+
+  res.status(204).end();
+});
+
+// JSONのエラー処理
+app.use("/api/game", (err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({
+      error: "JSONの形式が正しくありません"
+    });
+  }
+
+  next(err);
+});

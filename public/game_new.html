@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>レジェンド新規登録</title>
+</head>
+<body>
+
+  <h2>レジェンド新規登録</h2>
+
+  <form action="/game" method="POST">
+
+    <label for="name">レジェンド名：</label>
+    <input type="text" name="name" id="name" required>
+    <br><br>
+
+    <label for="real_name">本名：</label>
+    <input type="text" name="real_name" id="real_name">
+    <br><br>
+
+    <label for="role">クラス：</label>
+    <input type="text" name="role" id="role" required>
+    <br><br>
+
+    <label for="passive">パッシブアビリティ：</label>
+    <input type="text" name="passive" id="passive" required>
+    <br><br>
+
+    <label for="tactical">戦術アビリティ：</label>
+    <input type="text" name="tactical" id="tactical" required>
+    <br><br>
+
+    <label for="ultimate">アルティメットアビリティ：</label>
+    <input type="text" name="ultimate" id="ultimate" required>
+    <br><br>
+
+    <label for="image">画像のパス：</label>
+    <input type="text" name="image" id="image"
+           placeholder="/public/images/wraith.jpg">
+    <br><br>
+
+    <label for="color">テーマカラー：</label>
+    <input type="color" name="color" id="color"
+           value="#ffffff">
+    <br><br>
+
+    <input type="submit" value="登録">
+
+  </form>
+
+  <br>
+
+  <a href="/game">一覧に戻る</a>
+
+</body>
+</html>

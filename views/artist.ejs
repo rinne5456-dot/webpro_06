@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>アーティスト一覧</title>
+</head>
+<body>
+
+  <h2>アーティスト一覧</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>アーティスト名</th>
+        <th>結成年</th>
+      </tr>
+    </thead>
+
+    <tbody id="artistList">
+    </tbody>
+  </table>
+
+  <p id="error"></p>
+
+  <a href="/artists/create">新規登録</a>
+
+  <script>
+    "use strict";
+
+    // アーティスト一覧を取得
+    async function getArtists() {
+
+      try {
+        const response = await fetch("/api/artists");
+
+        if (!response.ok) {
+          throw new Error("データの取得に失敗しました");
+        }
+
+        const data = await response.json();
+
+        const artistList = document.getElementById("artistList");
+
+        // アーティストを1人ずつ表示
+        for (let row of data) {
+
+          const tr = document.createElement("tr");
+
+          // ID
+          const id = document.createElement("td");
+          id.textContent = row.id;
+
+          // アーティスト名
+          const name = document.createElement("td");
+          const link = document.createElement("a");
+
+          link.href = "/artists/" + row.id;
+          link.textContent = row.name;
+
+          name.appendChild(link);
+
+          // 結成年
+          const formed_on = document.createElement("td");
+          formed_on.textContent = row.formed_on;
+
+          // 表に追加
+          tr.appendChild(id);
+          tr.appendChild(name);
+          tr.appendChild(formed_on);
+
+          artistList.appendChild(tr);
+        }
+
+      } catch (error) {
+        document.getElementById("error").textContent
+          = error.message;
+      }
+    }
+
+    getArtists();
+
+  </script>
+
+</body>
+</html>

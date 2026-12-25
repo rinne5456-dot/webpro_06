@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>アーティスト編集</title>
+</head>
+<body>
+
+  <h2>アーティスト情報の編集</h2>
+
+  <p id="error"></p>
+
+  <form id="editForm" hidden>
+
+    <label for="name">アーティスト名：</label>
+    <input type="text" name="name" id="name" required><br>
+
+    <label for="formed_on">結成年：</label>
+    <input type="text" name="formed_on" id="formed_on"
+           pattern="[0-9]{4}" required><br>
+
+    <label for="songs">ヒット曲：</label>
+    <input type="text" name="songs" id="songs" required><br>
+
+    <p>複数の曲は半角カンマ（,）で区切ってください。</p>
+
+    <input type="submit" value="更新">
+
+  </form>
+
+  <a href="/artists">一覧に戻る</a>
+
+  <script>
+    "use strict";
+
+    const id = "<%= id %>";
+    const form = document.getElementById("editForm");
+
+    // 現在のアーティスト情報を取得
+    async function getArtist() {
+
+      try {
+        const response = await fetch("/api/artists/" + id);
+
+        if (!response.ok) {
+          throw new Error("データが見つかりません");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("name").value
+          = data.name;
+
+        document.getElementById("formed_on").value
+          = data.formed_on;
+
+        document.getElementById("songs").value
+          = (data.songs || []).join(",");
+
+        form.hidden = false;
+
+      } catch (error) {
+        document.getElementById("error").textContent
+          = error.message;
+      }
+    }
+
+    // 更新処理
+    form.addEventListener("submit", async function(event) {
+
+      event.preventDefault();
+
+      const newdata = {
+        name: document.getElementById("name").value,
+        formed_on: document.getElementById("formed_on").value,
+        songs: document.getElementById("songs").value
+      };
+
+      try {
+        const response = await fetch("/api/artists/" + id, {
+          method: "PUT",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify(newdata)
+        });
+
+        if (response.ok) {
+          alert("更新しました");
+          location.href = "/artists";
+        } else {
+          const result = await response.json();
+          alert(result.error || "更新に失敗しました");
+        }
+
+      } catch (error) {
+        alert("通信に失敗しました");
+      }
+    });
+
+    getArtist();
+
+  </script>
+
+</body>
+</html>

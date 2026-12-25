@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>レジェンド情報の編集</title>
+
+  <style>
+    body {
+      background-color: #111;
+      color: white;
+      font-family: sans-serif;
+      padding: 30px;
+    }
+
+    h2 {
+      font-size: 35px;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 350px;
+      max-width: 90%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: none;
+      font-size: 16px;
+    }
+
+    input[type="color"] {
+      width: 80px;
+      height: 40px;
+    }
+
+    button, a {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 10px 20px;
+      border-radius: 5px;
+      border: none;
+      color: black;
+      background-color: white;
+      text-decoration: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2 id="title">レジェンド情報の編集</h2>
+
+  <p id="error"></p>
+
+  <form id="editForm" hidden>
+
+    <label for="name">レジェンド名：</label>
+    <input type="text" id="name" name="name" required>
+
+    <label for="real_name">本名：</label>
+    <input type="text" id="real_name" name="real_name">
+
+    <label for="role">クラス：</label>
+    <input type="text" id="role" name="role" required>
+
+    <label for="passive">パッシブアビリティ：</label>
+    <input type="text" id="passive" name="passive" required>
+
+    <label for="tactical">戦術アビリティ：</label>
+    <input type="text" id="tactical" name="tactical" required>
+
+    <label for="ultimate">アルティメットアビリティ：</label>
+    <input type="text" id="ultimate" name="ultimate" required>
+
+    <label for="image">画像パス：</label>
+    <input type="text" id="image" name="image">
+
+    <label for="color">テーマカラー：</label>
+    <input type="color" id="color" name="color">
+
+    <br>
+
+    <button type="submit" id="update">更新</button>
+
+  </form>
+
+  <a href="/game">一覧に戻る</a>
+
+  <script>
+    "use strict";
+
+    const id = "<%= id %>";
+    const form = document.getElementById("editForm");
+
+    // 現在のキャラクター情報を取得
+    async function getGame() {
+
+      try {
+        const response = await fetch("/api/game/" + id);
+
+        if (!response.ok) {
+          throw new Error("データが見つかりません");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("name").value
+          = data.name;
+
+        document.getElementById("real_name").value
+          = data.real_name || "";
+
+        document.getElementById("role").value
+          = data.role;
+
+        document.getElementById("passive").value
+          = data.passive;
+
+        document.getElementById("tactical").value
+          = data.tactical;
+
+        document.getElementById("ultimate").value
+          = data.ultimate;
+
+        document.getElementById("image").value
+          = data.image || "";
+
+        document.getElementById("color").value
+          = data.color || "#ffffff";
+
+        // キャラクターごとの色を設定
+        document.getElementById("title").style.color
+          = data.color || "#ffffff";
+
+        document.getElementById("update").style.backgroundColor
+          = data.color || "#ffffff";
+
+        form.hidden = false;
+
+      } catch (error) {
+        document.getElementById("error").textContent
+          = error.message;
+      }
+    }
+
+    // 更新処理
+    form.addEventListener("submit", async function(event) {
+
+      event.preventDefault();
+
+      const newdata = {
+        name: document.getElementById("name").value,
+        real_name: document.getElementById("real_name").value,
+        role: document.getElementById("role").value,
+        passive: document.getElementById("passive").value,
+        tactical: document.getElementById("tactical").value,
+        ultimate: document.getElementById("ultimate").value,
+        image: document.getElementById("image").value,
+        color: document.getElementById("color").value
+      };
+
+      try {
+        const response = await fetch("/api/game/" + id, {
+          method: "PUT",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify(newdata)
+        });
+
+        if (response.ok) {
+          alert("更新しました");
+          location.href = "/game";
+        } else {
+          const result = await response.json();
+          alert(result.error || "更新に失敗しました");
+        }
+
+      } catch (error) {
+        alert("通信に失敗しました");
+      }
+    });
+
+    getGame();
+
+  </script>
+
+</body>
+</html>
