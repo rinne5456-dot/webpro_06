@@ -9,27 +9,71 @@
   <h2>APEXレジェンド一覧</h2>
 
   <table>
-    <tr>
-      <th>ID</th>
-      <th>レジェンド名</th>
-      <th>クラス</th>
-    </tr>
-
-    <% for (let row of data) { %>
+    <thead>
       <tr>
-        <td><%= row.id %></td>
-        <td>
-          <a href="/game/<%= row.id %>">
-            <%= row.name %>
-          </a>
-        </td>
-        <td><%= row.role %></td>
+        <th>ID</th>
+        <th>レジェンド名</th>
+        <th>クラス</th>
       </tr>
-    <% } %>
+    </thead>
 
+    <tbody id="list"></tbody>
   </table>
 
+  <p id="error"></p>
+
   <a href="/game/create">新規登録</a>
+
+  <script>
+    "use strict";
+
+    const params = {
+      method: "GET"
+    };
+
+    const url = "/api/game";
+
+    fetch(url, params)
+
+    .then((response) => {
+
+      if (!response.ok) {
+        throw new Error("取得に失敗しました");
+      }
+
+      return response.json();
+    })
+
+    .then((data) => {
+
+      const list = document.querySelector("#list");
+
+      for (let i = 0; i < data.length; i++) {
+        const tr = document.createElement("tr");
+        const id = document.createElement("td");
+        id.textContent = data[i].id;
+
+        const name = document.createElement("td");
+        const link = document.createElement("a");
+        link.href = "/game/" + data[i].id;
+        link.textContent = data[i].name;
+
+        name.appendChild(link);
+        const role = document.createElement("td");
+        role.textContent = data[i].role;
+        tr.appendChild(id);
+        tr.appendChild(name);
+        tr.appendChild(role);
+
+        list.appendChild(tr);
+      }
+    })
+    .catch((error) => {
+      document.querySelector("#error").textContent
+        = error.message;
+    });
+
+  </script>
 
 </body>
 </html>

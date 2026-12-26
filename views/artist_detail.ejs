@@ -13,7 +13,6 @@
       padding: 30px;
     }
 
-    /* 背景画像 */
     .background {
       position: fixed;
       top: 0;
@@ -25,52 +24,43 @@
       z-index: -1;
     }
 
-    /* タイトル */
     h1 {
       text-align: center;
       font-size: 40px;
-      font-weight: bold;
     }
 
-    /* アーティスト情報 */
     p {
       font-size: 20px;
     }
 
-    /* ヒット曲 */
     li {
       font-size: 18px;
       margin-bottom: 10px;
     }
 
-    /* ボタン */
     .btn {
       display: inline-block;
-      background-color: #FF69B4;
+      background-color: white;
       color: black;
       padding: 12px 20px;
       text-decoration: none;
       border-radius: 5px;
       font-weight: bold;
-      margin-right: 10px;
-      margin-top: 15px;
-      transition: 0.3s;
+      margin: 5px;
       border: none;
       cursor: pointer;
       font-size: 16px;
     }
 
-    /* マウスを乗せたとき */
     .btn:hover {
       opacity: 0.7;
-      transform: scale(1.05);
     }
   </style>
 </head>
 
 <body>
 
-  <img class="background" id="background" alt="" hidden>
+  <img id="background" class="background" alt="" hidden>
 
   <h1 id="title">アーティスト詳細</h1>
 
@@ -78,22 +68,13 @@
 
   <div id="detail" hidden>
 
-    <p>
-      <strong>ID：</strong>
-      <span id="artistId"></span>
-    </p>
+    <p>ID：<span id="artistId"></span></p>
 
-    <p>
-      <strong>アーティスト名：</strong>
-      <span id="name"></span>
-    </p>
+    <p>アーティスト名：<span id="name"></span></p>
 
-    <p>
-      <strong>結成年：</strong>
-      <span id="formed_on"></span>年
-    </p>
+    <p>結成年：<span id="formed_on"></span>年</p>
 
-    <p><strong>ヒット曲：</strong></p>
+    <p>ヒット曲：</p>
 
     <ul id="songs"></ul>
 
@@ -109,111 +90,93 @@
 
   <script>
     "use strict";
-
     const id = "<%= id %>";
+    const url = "/api/artists/" + id;
+    const params = {
+      method: "GET"
+    };
 
-    // アーティスト情報を取得
-    async function getArtist() {
+    // 詳細取得
+    fetch(url, params)
 
-      try {
-        const response = await fetch("/api/artists/" + id);
-
-        if (!response.ok) {
-          throw new Error("データが見つかりません");
-        }
-
-        const data = await response.json();
-
-        // タイトル
-        document.title = data.name + "の詳細";
-
-        document.getElementById("title").textContent
-          = data.name + "の詳細";
-
-        // アーティスト情報
-        document.getElementById("artistId").textContent
-          = data.id;
-
-        document.getElementById("name").textContent
-          = data.name;
-
-        document.getElementById("formed_on").textContent
-          = data.formed_on;
-
-        // ヒット曲の表示
-        const songs = document.getElementById("songs");
-
-        for (let song of (data.songs || [])) {
-          const li = document.createElement("li");
-
-          li.textContent = song;
-
-          songs.appendChild(li);
-        }
-
-        // 背景画像の設定
-        if (data.image) {
-          const image = document.getElementById("background");
-
-          image.onerror = function() {
-            image.hidden = true;
-            document.getElementById("error").textContent
-              = "画像が見つかりません";
-          };
-
-          image.src = data.image;
-          image.hidden = false;
-        }
-
-        // アーティストごとの色の設定
-        const color = data.color || "#FF69B4";
-
-        document.getElementById("title").style.color
-          = color;
-
-        document.querySelectorAll(".btn").forEach(btn => {
-          btn.style.backgroundColor = color;
-        });
-
-        // 編集画面へのリンク
-        document.getElementById("edit").href
-          = "/artists/edit/" + data.id;
-
-        document.getElementById("detail").hidden = false;
-
-      } catch (error) {
-        document.getElementById("error").textContent
-          = error.message;
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("取得に失敗しました");
       }
-    }
+      return response.json();
+    })
+
+    .then((data) => {
+
+      document.title = data.name + "の詳細";
+
+      document.querySelector("#title").textContent
+        = data.name + "の詳細";
+      document.querySelector("#artistId").textContent
+        = data.id;
+      document.querySelector("#name").textContent
+        = data.name;
+      document.querySelector("#formed_on").textContent
+        = data.formed_on;
+
+      // ヒット曲の表示
+      const songs = document.querySelector("#songs");
+
+      for (let i = 0; i < data.songs.length; i++) {
+        const li = document.createElement("li");
+        li.textContent = data.songs[i];
+        songs.appendChild(li);
+      }
+
+      // 背景画像
+      if (data.image) {
+        const image = document.querySelector("#background");
+        image.src = data.image;
+        image.hidden = false;
+      }
+
+      // テーマカラー
+      const color = data.color || "#FF69B4";
+
+      document.querySelector("#title").style.color = color;
+      const buttons = document.querySelectorAll(".btn");
+      for (let i = 0; i < buttons.length; i++) {
+        buttons[i].style.backgroundColor = color;
+      }
+      document.querySelector("#edit").href
+        = "/artists/edit/" + data.id;
+      document.querySelector("#detail").hidden = false;
+    })
+
+    .catch((error) => {
+      document.querySelector("#error").textContent
+        = error.message;
+    });
 
     // 削除処理
-    document.getElementById("delete").onclick =
-      async function() {
+    document.querySelector("#delete")
+      .addEventListener("click", () => {
 
         if (!confirm("本当に削除しますか？")) {
           return;
         }
+        const params = {
+          method: "DELETE"
+        };
 
-        try {
-          const response = await fetch("/api/artists/" + id, {
-            method: "DELETE"
-          });
-
-          if (response.ok) {
-            alert("削除しました");
-            location.href = "/artists";
-          } else {
-            alert("削除に失敗しました");
+        fetch(url, params)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("削除に失敗しました");
           }
+          location.href = "/artists";
+        })
 
-        } catch (error) {
-          alert("通信に失敗しました");
-        }
-      };
+        .catch((error) => {
+          alert(error.message);
+        });
 
-    // ページを開いたときに実行
-    getArtist();
+      });
 
   </script>
 

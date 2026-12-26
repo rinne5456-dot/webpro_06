@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>アニメ編集</title>
+</head>
+<body>
+
+  <h2>アニメ情報の編集</h2>
+
+  <form id="editForm" hidden>
+
+    <label>アニメ作品名：</label>
+    <input type="text" id="name" required>
+    <br><br>
+
+    <label>放送開始日：</label>
+    <input type="date" id="released_on" required>
+    <br><br>
+
+    <label>ジャンル：</label>
+    <input type="text" id="genre" required>
+    <br><br>
+
+    <label>登場キャラクター：</label>
+    <br>
+
+    <textarea id="characters"
+              rows="6" cols="30" required></textarea>
+
+    <p>登場キャラクターは1行に1人ずつ入力してください。</p>
+
+    <input type="submit" value="更新">
+
+  </form>
+
+  <br>
+
+  <a href="/anime">一覧に戻る</a>
+
+  <script>
+    "use strict";
+
+    const id = "<%= id %>";
+    const url = "/api/anime/" + id;
+
+    // 現在のデータを取得する
+    const params = {
+      method: "GET"
+    };
+
+    fetch(url, params)
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("取得失敗");
+      }
+      return response.json();
+    })
+    .then((data) => {
+
+      document.querySelector("#name").value =
+        data.name;
+
+      document.querySelector("#released_on").value =
+        data.released_on;
+
+      document.querySelector("#genre").value =
+        data.genre;
+
+      document.querySelector("#characters").value =
+        data.characters.join("\n");
+
+      document.querySelector("#editForm").hidden = false;
+
+    })
+    .catch(() => {
+      alert("データの取得に失敗しました");
+    });
+
+    // 更新処理
+    document.querySelector("#editForm")
+    .addEventListener("submit", (event) => {
+
+      event.preventDefault();
+
+      const name =
+        document.querySelector("#name").value;
+
+      const released_on =
+        document.querySelector("#released_on").value;
+
+      const genre =
+        document.querySelector("#genre").value;
+
+      const characters =
+        document.querySelector("#characters").value;
+
+      const body = new URLSearchParams();
+
+      body.append("name", name);
+      body.append("released_on", released_on);
+      body.append("genre", genre);
+      body.append("characters", characters);
+
+      const params = {
+        method: "PUT",
+        headers: {
+          "Content-Type":
+            "application/x-www-form-urlencoded"
+        },
+        body: body.toString()
+      };
+
+      fetch(url, params)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("更新失敗");
+        }
+        return response.json();
+
+      })
+      .then((data) => {
+        console.log(data);
+        location.href = "/anime";
+      })
+      .catch(() => {
+        alert("更新に失敗しました");
+      });
+
+    });
+  </script>
+
+</body>
+</html>

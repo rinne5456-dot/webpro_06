@@ -1,28 +1,91 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <title>アーティスト新規登録</title>
+  <meta charset="UTF-8">
+  <title>アーティスト新規登録</title>
 </head>
 <body>
-    <h2>アーティスト新規登録</h2>
 
-    <form action="/artists" method="POST">
+  <h2>アーティスト新規登録</h2>
 
-        <label for="name">アーティスト名：</label>
-        <input type="text" name="name" id="name" required><br>
+  <label>アーティスト名：</label>
+  <input type="text" id="name">
+  <br><br>
 
-        <label for="formed_on">結成年：</label>
-        <input type="text" name="formed_on" id="formed_on" required><br>
+  <label>結成年：</label>
+  <input type="text" id="formed_on">
+  <br><br>
 
-        <label for="songs">ヒット曲：</label>
-        <input type="text" name="songs" id="songs" required><br>
+  <label>ヒット曲：</label>
+  <br>
 
-        <p>複数の曲を入力する場合は半角カンマ（,）で区切ってください。</p>
+  <textarea id="songs" rows="6" cols="30"></textarea>
 
-        <input type="submit" value="登録">
-    </form>
+  <p>複数の曲は半角カンマ（,）で区切ってください。</p>
 
-    <a href="/artists">アーティスト一覧に戻る</a>
+  <label>画像パス：</label>
+  <input type="text" id="image"
+         placeholder="/public/images/mrs.jpg">
+  <br><br>
+
+  <label>テーマカラー：</label>
+  <input type="color" id="color" value="#ff69b4">
+  <br><br>
+
+  <button id="post">登録</button>
+
+  <br><br>
+
+  <a href="/artists">一覧に戻る</a>
+
+  <script>
+    "use strict";
+
+    document.querySelector("#post")
+    .addEventListener("click", () => {
+
+      const name = document.querySelector("#name").value;
+      const formed_on = document.querySelector("#formed_on").value;
+      const songs = document.querySelector("#songs").value;
+      const image = document.querySelector("#image").value;
+      const color = document.querySelector("#color").value;
+
+      const params = {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "name=" + encodeURIComponent(name)
+            + "&formed_on=" + encodeURIComponent(formed_on)
+            + "&songs=" + encodeURIComponent(songs)
+            + "&image=" + encodeURIComponent(image)
+            + "&color=" + encodeURIComponent(color)
+      };
+
+      const url = "/api/artists";
+
+      fetch(url, params)
+      .then((response) => {
+
+        if (!response.ok) {
+          alert("登録に失敗しました HTTP " + response.status);
+          return null;
+        }
+
+        return response.json();
+
+      })
+      .then((response) => {
+
+        if (response !== null) {
+          console.log(response);
+          location.href = "/artists";
+        }
+
+      });
+
+    });
+  </script>
+
 </body>
 </html>

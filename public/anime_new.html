@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>アニメ新規登録</title>
+</head>
+<body>
+
+  <h2>アニメ新規登録</h2>
+
+  <label>アニメ作品名：</label>
+  <input type="text" id="name">
+  <br><br>
+
+  <label>放送開始日：</label>
+  <input type="date" id="released_on">
+  <br><br>
+
+  <label>ジャンル：</label>
+  <input type="text" id="genre">
+  <br><br>
+
+  <label>登場キャラクター：</label>
+  <br>
+
+  <textarea id="characters" rows="6" cols="30"></textarea>
+
+  <p>登場キャラクターは1行に1人ずつ入力してください。</p>
+
+  <label>画像パス：</label>
+  <input type="text" id="image"
+         placeholder="/public/images/nana.jpg">
+  <br><br>
+
+  <label>テーマカラー：</label>
+  <input type="color" id="color" value="#ff69b4">
+  <br><br>
+
+  <button id="post">登録</button>
+
+  <br><br>
+
+  <a href="/anime">一覧に戻る</a>
+
+  <script>
+    "use strict";
+
+    document.querySelector("#post")
+    .addEventListener("click", () => {
+
+      const name = document.querySelector("#name").value;
+      const released_on = document.querySelector("#released_on").value;
+      const genre = document.querySelector("#genre").value;
+      const characters = document.querySelector("#characters").value;
+      const image = document.querySelector("#image").value;
+      const color = document.querySelector("#color").value;
+
+      const params = {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "name=" + encodeURIComponent(name)
+            + "&released_on=" + encodeURIComponent(released_on)
+            + "&genre=" + encodeURIComponent(genre)
+            + "&characters=" + encodeURIComponent(characters)
+            + "&image=" + encodeURIComponent(image)
+            + "&color=" + encodeURIComponent(color)
+      };
+
+      const url = "/api/anime";
+
+      fetch(url, params)
+      .then((response) => {
+
+        if (!response.ok) {
+          alert("登録に失敗しました HTTP " + response.status);
+          return null;
+        }
+
+        return response.json();
+
+      })
+      .then((response) => {
+
+        if (response !== null) {
+          console.log(response);
+          location.href = "/anime";
+        }
+
+      });
+
+    });
+  </script>
+
+</body>
+</html>

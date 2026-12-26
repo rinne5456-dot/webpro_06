@@ -212,7 +212,16 @@ let artist = [
     color:"#A855F7",
     songs:["なんでもないよ、", "恋人ごっこ", "ブルーベリー・ナイツ"] },
 ];
-// 一覧表示画面
+
+let nextArtistId = 1;
+
+for (let i = 0; i < artist.length; i++) {
+  if (artist[i].id >= nextArtistId) {
+    nextArtistId = artist[i].id + 1;
+  }
+}
+
+// 一覧画面
 app.get("/artists", (req, res) => {
   res.render("artist");
 });
@@ -222,146 +231,119 @@ app.get("/artists/create", (req, res) => {
   res.redirect("/public/artist_new.html");
 });
 
-// 詳細表示画面
+// 詳細画面
 app.get("/artists/:id", (req, res) => {
-  res.render("artist_detail", { id: req.params.id });
+  res.render("artist_detail", {
+    id: req.params.id
+  });
 });
 
 // 編集画面
 app.get("/artists/edit/:id", (req, res) => {
-  res.render("artist_edit", { id: req.params.id });
+  res.render("artist_edit", {
+    id: req.params.id
+  });
 });
 
-// REST API
-app.use("/api/artists", express.json());
-
-// Read（一覧取得）
+// 一覧取得
 app.get("/api/artists", (req, res) => {
   res.json(artist);
 });
 
-// Read（詳細取得）
+// 詳細取得
 app.get("/api/artists/:id", (req, res) => {
   const id = Number(req.params.id);
 
-  const detail = artist.find(a => a.id === id);
-
-  if (!detail) {
-    return res.status(404).json({
-      error: "アーティストが見つかりません"
-    });
+  for (let i = 0; i < artist.length; i++) {
+    if (artist[i].id === id) {
+      return res.json(artist[i]);
+    }
   }
 
-  res.json(detail);
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
 });
+// Create（新規登録処理）
+app.post("/api/artists", (req, res) => {
 
-// 入力データを確認する処理
-function validateArtist(req, res, next) {
-  const body = req.body || {};
+  const id = nextArtistId;
+  const name = req.body.name;
+  const formed_on = req.body.formed_on;
+  const songs = req.body.songs;
+  const image = req.body.image;
+  const color = req.body.color;
 
-  if (
-    typeof body.name !== "string" ||
-    !body.name.trim() ||
-    !/^[0-9]{4}$/.test(String(body.formed_on))
-  ) {
+  console.log(req.body);
+
+  if (!name || !formed_on || !songs) {
     return res.status(400).json({
-      error: "アーティスト名と4桁の結成年を入力してください"
+      error: "入力内容を確認してください"
     });
   }
 
-  const songs = Array.isArray(body.songs)
-    ? body.songs
-    : String(body.songs || "").split(",");
-
-  res.locals.artistData = {
-    name: body.name.trim(),
-    formed_on: String(body.formed_on),
-    songs: songs.map(song => String(song).trim()).filter(Boolean)
-  };
-
-  if (body.image !== undefined) {
-    const image = String(body.image);
-
-    if (
-      image &&
-      !/^\/public\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(image)
-    ) {
-      return res.status(400).json({
-        error: "画像パスが正しくありません"
-      });
-    }
-
-    res.locals.artistData.image = image;
-  }
-
-  if (body.color !== undefined) {
-    if (!/^#[0-9a-f]{6}$/i.test(body.color)) {
-      return res.status(400).json({
-        error: "テーマカラーが正しくありません"
-      });
-    }
-
-    res.locals.artistData.color = body.color;
-  }
-
-  next();
-}
-
-// Create（新規登録処理）
-app.post("/api/artists", validateArtist, (req, res) => {
   const newdata = {
-    id: nextArtistId++,
-    image: "",
-    color: "#FFFFFF",
-    ...res.locals.artistData
+    id: id,
+    name: name,
+    formed_on: formed_on,
+    songs: songs.split(","),
+    image: image,
+    color: color
   };
 
   artist.push(newdata);
-
+  nextArtistId++;
   console.log(artist);
-
   res.status(201).json(newdata);
-});
 
-// Update（更新処理）
-app.put("/api/artists/:id", validateArtist, (req, res) => {
+});
+// 更新処理
+app.put("/api/artists/:id", (req, res) => {
   const id = Number(req.params.id);
 
-  const index = artist.findIndex(a => a.id === id);
-
-  if (index === -1) {
-    return res.status(404).json({
-      error: "アーティストが見つかりません"
+  if (!req.body.name || !req.body.formed_on ||
+      !req.body.songs) {
+    return res.status(400).json({
+      error: "入力内容を確認してください"
     });
   }
 
-  artist[index] = {
-    ...artist[index],
-    ...res.locals.artistData
-  };
+  for (let i = 0; i < artist.length; i++) {
+    if (artist[i].id === id) {
 
-  console.log(artist);
+      artist[i].name = req.body.name;
+      artist[i].formed_on = req.body.formed_on;
+      artist[i].songs = req.body.songs.split(",");
 
-  res.json(artist[index]);
+      console.log(artist[i]);
+
+      return res.json(artist[i]);
+    }
+  }
+
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
 });
 
-// Delete（削除処理）
+// 削除処理
 app.delete("/api/artists/:id", (req, res) => {
   const id = Number(req.params.id);
 
-  const index = artist.findIndex(a => a.id === id);
+  for (let i = 0; i < artist.length; i++) {
+    if (artist[i].id === id) {
 
-  if (index === -1) {
-    return res.status(404).json({
-      error: "アーティストが見つかりません"
-    });
+      artist.splice(i, 1);
+
+      console.log(artist);
+
+      return res.status(204).end();
+    }
   }
 
-  artist.splice(index, 1);
-
-  console.log(artist);
-
-  res.status(204).end();
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
 });
 
 //report2
@@ -376,7 +358,6 @@ app.get("/game", (req, res) => {
 　res.render('game', {data: game});
 });
 
-// APEXレジェンド管理
 
 // APEXレジェンド管理
 
@@ -691,8 +672,15 @@ let game = [
   }
 ];
 
+let nextGameId = 1;
 
-// 一覧表示画面
+for (let i = 0; i < game.length; i++) {
+  if (game[i].id >= nextGameId) {
+    nextGameId = game[i].id + 1;
+  }
+}
+
+// 一覧画面
 app.get("/game", (req, res) => {
   res.render("game");
 });
@@ -702,147 +690,362 @@ app.get("/game/create", (req, res) => {
   res.redirect("/public/game_new.html");
 });
 
-// 詳細表示画面
+// 詳細画面
 app.get("/game/:id", (req, res) => {
-  res.render("game_detail", { id: req.params.id });
+  res.render("game_detail", {
+    id: req.params.id
+  });
 });
 
 // 編集画面
 app.get("/game/edit/:id", (req, res) => {
-  res.render("game_edit", { id: req.params.id });
+  res.render("game_edit", {
+    id: req.params.id
+  });
 });
 
-// REST API
-app.use("/api/game", express.json());
-
-// Read（一覧取得）
+// 一覧取得
 app.get("/api/game", (req, res) => {
   res.json(game);
 });
 
-// IDからキャラクターを探す処理
-function findLegend(req, res, next) {
-  const index = game.findIndex(
-    item => String(item.id) === req.params.id
-  );
+// 詳細取得
+app.get("/api/game/:id", (req, res) => {
+  const id = Number(req.params.id);
 
-  if (index === -1) {
-    return res.status(404).json({
-      error: "レジェンドが見つかりません"
-    });
+  for (let i = 0; i < game.length; i++) {
+    if (game[i].id === id) {
+      return res.json(game[i]);
+    }
   }
 
-  res.locals.index = index;
-  next();
-}
-
-// 入力内容の確認
-function validateLegend(req, res, next) {
-  const item = {};
-
-  for (const key of [
-    "name",
-    "real_name",
-    "role",
-    "passive",
-    "tactical",
-    "ultimate",
-    "image",
-    "color"
-  ]) {
-    const value = req.body && req.body[key];
-
-    item[key] = typeof value === "string"
-      ? value.trim()
-      : "";
-  }
-
-  if (
-    !item.name ||
-    !item.role ||
-    !item.passive ||
-    !item.tactical ||
-    !item.ultimate
-  ) {
-    return res.status(400).json({
-      error: "必要な項目を入力してください"
-    });
-  }
-
-  item.color ||= "#ffffff";
-
-  if (!/^#[0-9a-f]{6}$/i.test(item.color)) {
-    return res.status(400).json({
-      error: "テーマカラーが正しくありません"
-    });
-  }
-
-  if (
-    item.image &&
-    !/^\/public\/images\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(item.image)
-  ) {
-    return res.status(400).json({
-      error: "画像パスを確認してください"
-    });
-  }
-
-  res.locals.item = item;
-  next();
-}
-
-// Read（詳細取得）
-app.get("/api/game/:id", findLegend, (req, res) => {
-  const detail = game[res.locals.index];
-
-  res.json(detail);
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
 });
 
-// Create（新規登録）
-app.post("/api/game", validateLegend, (req, res) => {
-  const item = {
-    id: nextGameId++,
-    ...res.locals.item
+// Create（新規登録処理）
+app.post("/api/game", (req, res) => {
+
+  const id = nextGameId;
+  const name = req.body.name;
+  const real_name = req.body.real_name;
+  const role = req.body.role;
+  const passive = req.body.passive;
+  const tactical = req.body.tactical;
+  const ultimate = req.body.ultimate;
+  const image = req.body.image;
+  const color = req.body.color;
+
+  console.log(req.body);
+
+  if (!name || !role || !passive ||
+      !tactical || !ultimate) {
+
+    return res.status(400).json({
+      error: "入力内容を確認してください"
+    });
+
+  }
+
+  const newdata = {
+    id: id,
+    name: name,
+    real_name: real_name,
+    role: role,
+    passive: passive,
+    tactical: tactical,
+    ultimate: ultimate,
+    image: image,
+    color: color
   };
 
-  game.push(item);
-
+  game.push(newdata);
+  nextGameId++;
   console.log(game);
-
-  res.status(201).json(item);
+  res.status(201).json(newdata);
 });
+// 更新処理
+app.put("/api/game/:id", (req, res) => {
+  const id = Number(req.params.id);
 
-// Update（更新処理）
-app.put("/api/game/:id", findLegend, validateLegend, (req, res) => {
-  const index = res.locals.index;
-
-  game[index] = {
-    id: game[index].id,
-    ...res.locals.item
-  };
-
-  console.log(game);
-
-  res.json(game[index]);
-});
-
-// Delete（削除処理）
-app.delete("/api/game/:id", findLegend, (req, res) => {
-  const index = res.locals.index;
-
-  game.splice(index, 1);
-
-  console.log(game);
-
-  res.status(204).end();
-});
-
-// JSONのエラー処理
-app.use("/api/game", (err, req, res, next) => {
-  if (err.type === "entity.parse.failed") {
+  if (!req.body.name || !req.body.role ||
+      !req.body.passive || !req.body.tactical ||
+      !req.body.ultimate) {
     return res.status(400).json({
-      error: "JSONの形式が正しくありません"
+      error: "入力内容を確認してください"
     });
   }
 
-  next(err);
+  for (let i = 0; i < game.length; i++) {
+    if (game[i].id === id) {
+
+      game[i].name = req.body.name;
+      game[i].real_name = req.body.real_name || "";
+      game[i].role = req.body.role;
+      game[i].passive = req.body.passive;
+      game[i].tactical = req.body.tactical;
+      game[i].ultimate = req.body.ultimate;
+
+      if (req.body.image !== undefined) {
+        game[i].image = req.body.image;
+      }
+
+      if (req.body.color !== undefined) {
+        game[i].color = req.body.color;
+      }
+
+      console.log(game[i]);
+
+      return res.json(game[i]);
+    }
+  }
+
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
+});
+
+// 削除処理
+app.delete("/api/game/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  for (let i = 0; i < game.length; i++) {
+    if (game[i].id === id) {
+
+      game.splice(i, 1);
+
+      console.log(game);
+
+      return res.status(204).end();
+    }
+  }
+
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
+});
+
+//report3
+
+// report 3 アニメ管理
+
+let anime = [
+  {
+    id: 1,
+    name: "NANA",
+    released_on: "2006-04-05",
+    genre: "青春・音楽",
+    image: "/public/images/nana.jpg",
+    color: "#FF69B4",
+    characters: [
+      "大崎ナナ",
+      "小松奈々",
+      "本城蓮",
+      "一ノ瀬巧",
+      "岡崎真一"
+    ]
+  },
+
+  {
+    id: 2,
+    name: "コードギアス 反逆のルルーシュ",
+    released_on: "2006-10-05",
+    genre: "SF・ロボット",
+    image: "/public/images/geass.jpg",
+    color: "#9933FF",
+    characters: [
+      "ルルーシュ・ランペルージ",
+      "枢木スザク",
+      "C.C.",
+      "紅月カレン",
+      "ナナリー・ランペルージ"
+    ]
+  },
+
+  {
+    id: 3,
+    name: "新世紀エヴァンゲリオン",
+    released_on: "1995-10-04",
+    genre: "SF・ロボット",
+    image: "/public/images/eva.jpg",
+    color: "#ADFF2F",
+    characters: [
+      "碇シンジ",
+      "綾波レイ",
+      "惣流・アスカ・ラングレー",
+      "葛城ミサト",
+      "渚カヲル"
+    ]
+  },
+
+  {
+    id: 4,
+    name: "ワンパンマン",
+    released_on: "2015-10-04",
+    genre: "アクション・コメディ",
+    image: "/public/images/onepunchman.jpg",
+    color: "#FFFF00",
+    characters: [
+      "サイタマ",
+      "ジェノス",
+      "戦慄のタツマキ",
+      "音速のソニック",
+      "無免ライダー"
+    ]
+  },
+
+  {
+    id: 5,
+    name: "DEATH NOTE",
+    released_on: "2006-10-03",
+    genre: "サスペンス",
+    image: "/public/images/deathnote.jpg",
+    color: "#FF3333",
+    characters: [
+      "夜神月",
+      "L",
+      "リューク",
+      "弥海砂",
+      "夜神総一郎"
+    ]
+  }
+];
+
+let nextAnimeId = 1;
+
+for (let i = 0; i < anime.length; i++) {
+  if (anime[i].id >= nextAnimeId) {
+    nextAnimeId = anime[i].id + 1;
+  }
+}
+
+// 一覧画面
+app.get("/anime", (req, res) => {
+  res.render("anime");
+});
+
+// 新規登録画面
+app.get("/anime/create", (req, res) => {
+  res.redirect("/public/anime_new.html");
+});
+
+// 詳細画面
+app.get("/anime/:id", (req, res) => {
+  res.render("anime_detail", {
+    id: req.params.id
+  });
+});
+
+// 編集画面
+app.get("/anime/edit/:id", (req, res) => {
+  res.render("anime_edit", {
+    id: req.params.id
+  });
+});
+
+// 一覧取得
+app.get("/api/anime", (req, res) => {
+  res.json(anime);
+});
+
+// 詳細取得
+app.get("/api/anime/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  for (let i = 0; i < anime.length; i++) {
+    if (anime[i].id === id) {
+      return res.json(anime[i]);
+    }
+  }
+
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
+});
+
+// Create（新規登録処理）
+app.post("/api/anime", (req, res) => {
+
+  const id = nextAnimeId;
+  const name = req.body.name;
+  const released_on = req.body.released_on;
+  const genre = req.body.genre;
+  const characters = req.body.characters;
+  const image = req.body.image;
+  const color = req.body.color;
+
+  console.log(req.body);
+
+  if (!name || !released_on || !genre || !characters) {
+    return res.status(400).json({
+      error: "入力内容を確認してください"
+    });
+  }
+
+  const newdata = {
+    id: id,
+    name: name,
+    released_on: released_on,
+    genre: genre,
+    characters: characters.split("\n"),
+    image: image,
+    color: color
+  };
+
+  anime.push(newdata);
+  nextAnimeId++;
+  console.log(anime);
+  res.status(201).json(newdata);
+});
+
+// 更新処理
+app.put("/api/anime/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!req.body.name || !req.body.released_on ||
+      !req.body.genre || !req.body.characters) {
+    return res.status(400).json({
+      error: "入力内容を確認してください"
+    });
+  }
+
+  for (let i = 0; i < anime.length; i++) {
+    if (anime[i].id === id) {
+
+      anime[i].name = req.body.name;
+      anime[i].released_on = req.body.released_on;
+      anime[i].genre = req.body.genre;
+      anime[i].characters =
+        req.body.characters.split("\n");
+
+      console.log(anime[i]);
+
+      return res.json(anime[i]);
+    }
+  }
+
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
+});
+
+// 削除処理
+app.delete("/api/anime/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  for (let i = 0; i < anime.length; i++) {
+    if (anime[i].id === id) {
+
+      anime.splice(i, 1);
+
+      console.log(anime);
+
+      return res.status(204).end();
+    }
+  }
+
+  res.status(404).json({
+    error: "データが見つかりません"
+  });
 });

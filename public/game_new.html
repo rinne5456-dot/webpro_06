@@ -8,49 +8,93 @@
 
   <h2>レジェンド新規登録</h2>
 
-  <form action="/game" method="POST">
+  <label>レジェンド名：</label>
+  <input type="text" id="name">
+  <br><br>
 
-    <label for="name">レジェンド名：</label>
-    <input type="text" name="name" id="name" required>
-    <br><br>
+  <label>本名：</label>
+  <input type="text" id="real_name">
+  <br><br>
 
-    <label for="real_name">本名：</label>
-    <input type="text" name="real_name" id="real_name">
-    <br><br>
+  <label>クラス：</label>
+  <input type="text" id="role">
+  <br><br>
 
-    <label for="role">クラス：</label>
-    <input type="text" name="role" id="role" required>
-    <br><br>
+  <label>パッシブアビリティ：</label>
+  <input type="text" id="passive">
+  <br><br>
 
-    <label for="passive">パッシブアビリティ：</label>
-    <input type="text" name="passive" id="passive" required>
-    <br><br>
+  <label>戦術アビリティ：</label>
+  <input type="text" id="tactical">
+  <br><br>
 
-    <label for="tactical">戦術アビリティ：</label>
-    <input type="text" name="tactical" id="tactical" required>
-    <br><br>
+  <label>アルティメットアビリティ：</label>
+  <input type="text" id="ultimate">
+  <br><br>
 
-    <label for="ultimate">アルティメットアビリティ：</label>
-    <input type="text" name="ultimate" id="ultimate" required>
-    <br><br>
+  <label>画像パス：</label>
+  <input type="text" id="image"
+         placeholder="/public/images/wraith.jpg">
+  <br><br>
 
-    <label for="image">画像のパス：</label>
-    <input type="text" name="image" id="image"
-           placeholder="/public/images/wraith.jpg">
-    <br><br>
+  <label>テーマカラー：</label>
+  <input type="color" id="color" value="#ffffff">
+  <br><br>
 
-    <label for="color">テーマカラー：</label>
-    <input type="color" name="color" id="color"
-           value="#ffffff">
-    <br><br>
+  <button id="post">登録</button>
 
-    <input type="submit" value="登録">
-
-  </form>
-
-  <br>
+  <br><br>
 
   <a href="/game">一覧に戻る</a>
+
+  <script>
+    "use strict";
+
+    document.querySelector("#post")
+    .addEventListener("click", () => {
+
+      const name = document.querySelector("#name").value;
+      const real_name = document.querySelector("#real_name").value;
+      const role = document.querySelector("#role").value;
+      const passive = document.querySelector("#passive").value;
+      const tactical = document.querySelector("#tactical").value;
+      const ultimate = document.querySelector("#ultimate").value;
+      const image = document.querySelector("#image").value;
+      const color = document.querySelector("#color").value;
+
+      const params = {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "name=" + encodeURIComponent(name)
+            + "&real_name=" + encodeURIComponent(real_name)
+            + "&role=" + encodeURIComponent(role)
+            + "&passive=" + encodeURIComponent(passive)
+            + "&tactical=" + encodeURIComponent(tactical)
+            + "&ultimate=" + encodeURIComponent(ultimate)
+            + "&image=" + encodeURIComponent(image)
+            + "&color=" + encodeURIComponent(color)
+      };
+
+      const url = "/api/game";
+
+      fetch(url, params)
+      .then((response) => {
+        if (!response.ok) {
+          alert("登録に失敗しました HTTP " + response.status);
+          return null;
+        }
+        return response.json();
+      })
+      .then((response) => {
+        if (response !== null) {
+          console.log(response);
+          location.href = "/game";
+        }
+      });
+    });
+  </script>
 
 </body>
 </html>

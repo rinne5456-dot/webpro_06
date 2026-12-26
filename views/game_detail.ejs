@@ -6,21 +6,14 @@
 
   <style>
     body {
-      background-color: #111;
+      background-color: #111111;
       color: white;
       font-family: sans-serif;
       margin: 0;
       padding: 30px;
-      min-height: 100vh;
-      box-sizing: border-box;
     }
 
-    h1 {
-      text-align: center;
-      font-size: 45px;
-    }
-
-    #background {
+    .background {
       position: fixed;
       top: 0;
       left: 0;
@@ -31,37 +24,50 @@
       z-index: -1;
     }
 
-    .detail {
+    h1 {
+      text-align: center;
+      font-size: 45px;
+    }
+
+    p {
       font-size: 20px;
-      line-height: 2;
+      line-height: 1.8;
     }
 
     .btn {
       display: inline-block;
-      padding: 10px 20px;
-      margin: 5px;
-      border: none;
-      border-radius: 5px;
+      background-color: white;
       color: black;
-      font-size: 16px;
-      font-weight: bold;
+      padding: 12px 20px;
       text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+      margin-right: 10px;
+      margin-top: 15px;
+      border: none;
       cursor: pointer;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      opacity: 0.7;
+      transform: scale(1.05);
     }
   </style>
 </head>
 
 <body>
 
-  <img id="background" alt="" hidden>
+  <img id="background" class="background" alt="" hidden>
 
-  <h1 id="name">レジェンド詳細</h1>
+  <h1 id="title">レジェンド詳細</h1>
 
   <p id="error"></p>
 
-  <div class="detail" id="detail" hidden>
+  <div id="detail" hidden>
 
-    <p>ID：<span id="legendId"></span></p>
+    <p>ID：<span id="gameId"></span></p>
 
     <p>本名：<span id="real_name"></span></p>
 
@@ -87,113 +93,99 @@
 
   <br>
 
-  <a href="/game" class="btn"
-     style="background-color:white;">
-    一覧に戻る
-  </a>
+  <a href="/game" class="btn">一覧に戻る</a>
 
   <script>
     "use strict";
 
     const id = "<%= id %>";
 
-    // REST APIからデータを取得
-    async function getGame() {
+    const url = "/api/game/" + id;
 
-      try {
-        const response = await fetch("/api/game/" + id);
+    const params = {
+      method: "GET"
+    };
 
-        if (!response.ok) {
-          throw new Error("データが見つかりません");
-        }
+    fetch(url, params)
 
-        const data = await response.json();
-
-        // キャラクター情報の表示
-        document.title = data.name + "の詳細";
-
-        document.getElementById("name").textContent
-          = data.name;
-
-        document.getElementById("legendId").textContent
-          = data.id;
-
-        document.getElementById("real_name").textContent
-          = data.real_name || "不明";
-
-        document.getElementById("role").textContent
-          = data.role;
-
-        document.getElementById("passive").textContent
-          = data.passive;
-
-        document.getElementById("tactical").textContent
-          = data.tactical;
-
-        document.getElementById("ultimate").textContent
-          = data.ultimate;
-
-        // 背景画像の設定
-        if (data.image) {
-          const image = document.getElementById("background");
-
-          image.src = data.image;
-          image.hidden = false;
-
-          image.onerror = function() {
-            image.hidden = true;
-            document.getElementById("error").textContent
-              = "画像が見つかりません";
-          };
-        }
-
-        // キャラクターごとの色の設定
-        const color = data.color || "#ffffff";
-
-        document.getElementById("name").style.color
-          = color;
-
-        document.querySelectorAll(".btn").forEach(btn => {
-          btn.style.backgroundColor = color;
-        });
-
-        // 編集画面へのリンク
-        document.getElementById("edit").href
-          = "/game/edit/" + data.id;
-
-        document.getElementById("detail").hidden = false;
-
-      } catch (error) {
-        document.getElementById("error").textContent
-          = error.message;
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("データが見つかりません");
       }
-    }
+      return response.json();
+    })
+
+    .then((data) => {
+
+      document.title = data.name + "の詳細";
+
+      document.querySelector("#title").textContent
+        = data.name;
+
+      document.querySelector("#gameId").textContent
+        = data.id;
+
+      document.querySelector("#real_name").textContent
+        = data.real_name || "不明";
+
+      document.querySelector("#role").textContent
+        = data.role;
+
+      document.querySelector("#passive").textContent
+        = data.passive;
+
+      document.querySelector("#tactical").textContent
+        = data.tactical;
+
+      document.querySelector("#ultimate").textContent
+        = data.ultimate;
+
+      // 背景画像
+      if (data.image) {
+
+        const image = document.querySelector("#background");
+        image.src = data.image;
+        image.hidden = false;
+      }
+
+      // テーマカラー
+      document.querySelector("#title").style.color
+        = data.color;
+      const buttons = document.querySelectorAll(".btn");
+
+      for (let i = 0; i < buttons.length; i++) {
+        buttons[i].style.backgroundColor = data.color;
+      }
+      document.querySelector("#edit").href
+        = "/game/edit/" + data.id;
+      document.querySelector("#detail").hidden = false;
+    })
+    .catch((error) => {
+      document.querySelector("#error").textContent
+        = error.message;
+    });
 
     // 削除処理
-    document.getElementById("delete").onclick =
-      async function() {
-
+    document.querySelector("#delete")
+      .addEventListener("click", () => {
         if (!confirm("本当に削除しますか？")) {
           return;
         }
+        const params = {
+          method: "DELETE"
+        };
 
-        try {
-          const response = await fetch("/api/game/" + id, {
-            method: "DELETE"
-          });
-
-          if (response.ok) {
-            location.href = "/game";
-          } else {
-            alert("削除に失敗しました");
+        fetch(url, params)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("削除に失敗しました");
           }
-
-        } catch (error) {
-          alert("通信に失敗しました");
-        }
-      };
-
-    getGame();
+          location.href = "/game";
+        })
+        .catch((error) => {
+          alert(error.message);
+        });
+      });
 
   </script>
 

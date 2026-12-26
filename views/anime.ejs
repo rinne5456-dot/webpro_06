@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>アニメ一覧</title>
+</head>
+<body>
+
+  <h2>アニメ一覧</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>アニメ作品名</th>
+        <th>放送開始日</th>
+        <th>ジャンル</th>
+      </tr>
+    </thead>
+
+    <tbody id="list"></tbody>
+  </table>
+
+  <p id="error"></p>
+
+  <a href="/anime/create">新規登録</a>
+
+  <script>
+    "use strict";
+
+    const params = {
+      method: "GET"
+    };
+    const url = "/api/anime";
+    fetch(url, params)
+
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("取得に失敗しました");
+      }
+      return response.json();
+    })
+
+    .then((data) => {
+      const list = document.querySelector("#list");
+      for (let i = 0; i < data.length; i++) {
+        const tr = document.createElement("tr");
+
+        const id = document.createElement("td");
+        id.textContent = data[i].id;
+
+        const name = document.createElement("td");
+
+        const link = document.createElement("a");
+        link.href = "/anime/" + data[i].id;
+        link.textContent = data[i].name;
+
+        name.appendChild(link);
+
+        const released_on = document.createElement("td");
+        released_on.textContent = data[i].released_on;
+        const genre = document.createElement("td");
+        genre.textContent = data[i].genre;
+        tr.appendChild(id);
+        tr.appendChild(name);
+        tr.appendChild(released_on);
+        tr.appendChild(genre);
+
+        list.appendChild(tr);
+      }
+    })
+    .catch((error) => {
+      document.querySelector("#error").textContent
+        = error.message;
+    });
+
+  </script>
+
+</body>
+</html>
